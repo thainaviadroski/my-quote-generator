@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Thain\MyQuoteGeneretor\Domain;
 
 use DateTimeImmutable;
+use LogicException;
 use OutOfBoundsException;
 
 /**
@@ -21,6 +22,10 @@ final class Orcamento
 
     private StatusOrcamento $status = StatusOrcamento::Rascunho;
 
+    /** Preenchidos pelo repositório ao salvar pela primeira vez. */
+    private ?int $id = null;
+    private ?string $numero = null;
+
     public function __construct(
         private readonly Cliente           $cliente,
         private FormaPagamento             $formaPagamento,
@@ -29,6 +34,35 @@ final class Orcamento
         private readonly ?string           $observacoes = null,
     )
     {
+    }
+
+    /**
+     * Um orçamento recebe id e número UMA única vez (quando é salvo).
+     * Tentar trocar depois é um erro de programação, por isso a exceção.
+     */
+    public function definirIdentificacao(int $id, string $numero): void
+    {
+        if ($this->id !== null) {
+            throw new LogicException("Orçamento já possui identificação ({$this->numero}).");
+        }
+
+        $this->id = $id;
+        $this->numero = $numero;
+    }
+
+    public function id(): ?int
+    {
+        return $this->id;
+    }
+
+    public function numero(): ?string
+    {
+        return $this->numero;
+    }
+
+    public function validadeEmDias(): int
+    {
+        return $this->validadeEmDias;
     }
 
     public function adicionarItem(ItemServico $item): void
