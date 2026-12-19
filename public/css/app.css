@@ -1,0 +1,35 @@
+/* Ajustes próprios por cima do Bootstrap */
+
+.documento {
+    max-width: 960px;
+    margin: 0 auto;
+}
+
+.tabela-itens td,
+.tabela-itens th {
+    vertical-align: middle;
+}
+
+/* Impressão (Ctrl+P / "Salvar como PDF" do navegador) */
+@media print {
+    @page {
+        margin: 15mm;
+    }
+
+    body {
+        background: #fff !important;
+    }
+
+    .documento {
+        max-width: none;
+    }
+
+    .documento.card {
+        border: 0;
+        box-shadow: none !important;
+    }
+
+    .documento .card-body {
+        padding: 0;
+    }
+}

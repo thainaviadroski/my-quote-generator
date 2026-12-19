@@ -5,7 +5,10 @@
     "autoload": {
         "psr-4": {
             "Thain\\MyQuoteGenerator\\": "src/"
-        }
+        },
+        "files": [
+            "src/Http/helpers.php"
+        ]
     },
     "autoload-dev": {
         "psr-4": {
@@ -25,6 +28,10 @@
         "phpunit/phpunit": "^13.5"
     },
     "scripts": {
-        "test": "phpunit"
+        "test": "phpunit",
+        "serve": [
+            "Composer\\Config::disableProcessTimeout",
+            "php -S localhost:8000 -t public"
+        ]
     }
 }
