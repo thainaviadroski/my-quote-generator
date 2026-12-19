@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Thain\MyQuoteGeneretor\Tests\Unit\Domain;
+namespace Thain\MyQuoteGenerator\Tests\Unit\Domain;
 
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Thain\MyQuoteGeneretor\Domain\Dinheiro;
+use Thain\MyQuoteGenerator\Domain\Dinheiro;
 
 /**
  * Anatomia de um teste (padrão "AAA"):

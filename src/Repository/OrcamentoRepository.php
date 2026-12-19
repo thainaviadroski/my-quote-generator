@@ -2,9 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Thain\MyQuoteGeneretor\Repository;
+namespace Thain\MyQuoteGenerator\Repository;
 
-use Thain\MyQuoteGeneretor\Domain\Orcamento;
+use Thain\MyQuoteGenerator\Domain\Orcamento;
 
 /**
  * INTERFACE: um "contrato" que diz O QUE um repositório de orçamentos
@@ -24,4 +24,7 @@ interface OrcamentoRepository
 
     /** @return list<Orcamento> mais recentes primeiro */
     public function listar(): array;
+
+    /** Remove o orçamento e seus itens. Id inexistente: não faz nada. */
+    public function excluir(int $id): void;
 }

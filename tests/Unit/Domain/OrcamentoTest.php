@@ -2,18 +2,19 @@
 
 declare(strict_types=1);
 
-namespace Thain\MyQuoteGeneretor\Tests\Unit\Domain;
+namespace Thain\MyQuoteGenerator\Tests\Unit\Domain;
 
 use DateTimeImmutable;
+use InvalidArgumentException;
 use OutOfBoundsException;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Thain\MyQuoteGeneretor\Domain\Cliente;
-use Thain\MyQuoteGeneretor\Domain\Dinheiro;
-use Thain\MyQuoteGeneretor\Domain\FormaPagamento;
-use Thain\MyQuoteGeneretor\Domain\ItemServico;
-use Thain\MyQuoteGeneretor\Domain\Orcamento;
-use Thain\MyQuoteGeneretor\Domain\StatusOrcamento;
+use Thain\MyQuoteGenerator\Domain\Cliente;
+use Thain\MyQuoteGenerator\Domain\Dinheiro;
+use Thain\MyQuoteGenerator\Domain\FormaPagamento;
+use Thain\MyQuoteGenerator\Domain\ItemServico;
+use Thain\MyQuoteGenerator\Domain\Orcamento;
+use Thain\MyQuoteGenerator\Domain\StatusOrcamento;
 
 final class OrcamentoTest extends TestCase
 {
@@ -92,6 +93,24 @@ final class OrcamentoTest extends TestCase
 
         $this->assertFalse($orcamento->estaExpirado(new DateTimeImmutable('2026-12-10')));
         $this->assertTrue($orcamento->estaExpirado(new DateTimeImmutable('2026-12-20')));
+    }
+
+    #[Test]
+    public function ainda_e_valido_ate_o_fim_do_ultimo_dia(): void
+    {
+        // Emitido às 10h; o último dia (16/12) vale inteiro, inclusive à noite.
+        $orcamento = $this->criarOrcamento(emitidoEm: '2026-12-01 10:00:00');
+
+        $this->assertFalse($orcamento->estaExpirado(new DateTimeImmutable('2026-12-16 18:00:00')));
+        $this->assertTrue($orcamento->estaExpirado(new DateTimeImmutable('2026-12-17 00:00:00')));
+    }
+
+    #[Test]
+    public function validade_menor_que_um_dia_lanca_excecao(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        new Orcamento(new Cliente('Teste'), FormaPagamento::Pix, validadeEmDias: 0);
     }
 
     #[Test]

@@ -2,17 +2,17 @@
 
 declare(strict_types=1);
 
-namespace Thain\MyQuoteGeneretor\Repository;
+namespace Thain\MyQuoteGenerator\Repository;
 
 use DateTimeImmutable;
 use PDO;
 use Throwable;
-use Thain\MyQuoteGeneretor\Domain\Cliente;
-use Thain\MyQuoteGeneretor\Domain\Dinheiro;
-use Thain\MyQuoteGeneretor\Domain\FormaPagamento;
-use Thain\MyQuoteGeneretor\Domain\ItemServico;
-use Thain\MyQuoteGeneretor\Domain\Orcamento;
-use Thain\MyQuoteGeneretor\Domain\StatusOrcamento;
+use Thain\MyQuoteGenerator\Domain\Cliente;
+use Thain\MyQuoteGenerator\Domain\Dinheiro;
+use Thain\MyQuoteGenerator\Domain\FormaPagamento;
+use Thain\MyQuoteGenerator\Domain\ItemServico;
+use Thain\MyQuoteGenerator\Domain\Orcamento;
+use Thain\MyQuoteGenerator\Domain\StatusOrcamento;
 
 /**
  * Implementação do repositório usando PDO.
@@ -231,4 +231,13 @@ final class PdoOrcamentoRepository implements OrcamentoRepository
             $stmt->fetchAll(),
         );
     }
+
+    public function excluir(int $id): void
+    {
+        // Apaga o orçamento; os itens somem junto por causa do
+        // "ON DELETE CASCADE" definido em itens_orcamento (schema.sql).
+        $stmt = $this->pdo->prepare('DELETE FROM orcamentos WHERE id = :id');
+        $stmt->execute(['id' => $id]);
+    }
+
 }

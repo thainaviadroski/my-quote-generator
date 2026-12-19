@@ -6,9 +6,9 @@ declare(strict_types=1);
  * Cria (ou atualiza) o banco local: php bin/criar-banco.php
  */
 
-require __DIR__ . '/../vendor/autoload.php';
+require __DIR__ . '/../config/bootstrap.php';
 
-use Thain\MyQuoteGeneretor\Infra\Database\Conexao;
+use Thain\MyQuoteGenerator\Infra\Database\Conexao;
 
 $caminho = __DIR__ . '/../var/orcamentos.sqlite';
 

@@ -2,11 +2,11 @@
 
 declare(strict_types=1);
 
-namespace Thain\MyQuoteGeneretor\Tests\Unit\Domain;
+namespace Thain\MyQuoteGenerator\Tests\Unit\Domain;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Thain\MyQuoteGeneretor\Domain\FormaPagamento;
+use Thain\MyQuoteGenerator\Domain\FormaPagamento;
 
 final class FormaPagamentoTest extends TestCase
 {

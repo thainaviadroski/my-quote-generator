@@ -2,19 +2,20 @@
 
 declare(strict_types=1);
 
-namespace Thain\MyQuoteGeneretor\Tests\Integration;
+namespace Thain\MyQuoteGenerator\Tests\Integration;
 
 use DateTimeImmutable;
+use PDO;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Thain\MyQuoteGeneretor\Domain\Cliente;
-use Thain\MyQuoteGeneretor\Domain\Dinheiro;
-use Thain\MyQuoteGeneretor\Domain\FormaPagamento;
-use Thain\MyQuoteGeneretor\Domain\ItemServico;
-use Thain\MyQuoteGeneretor\Domain\Orcamento;
-use Thain\MyQuoteGeneretor\Domain\StatusOrcamento;
-use Thain\MyQuoteGeneretor\Infra\Database\Conexao;
-use Thain\MyQuoteGeneretor\Repository\PdoOrcamentoRepository;
+use Thain\MyQuoteGenerator\Domain\Cliente;
+use Thain\MyQuoteGenerator\Domain\Dinheiro;
+use Thain\MyQuoteGenerator\Domain\FormaPagamento;
+use Thain\MyQuoteGenerator\Domain\ItemServico;
+use Thain\MyQuoteGenerator\Domain\Orcamento;
+use Thain\MyQuoteGenerator\Domain\StatusOrcamento;
+use Thain\MyQuoteGenerator\Infra\Database\Conexao;
+use Thain\MyQuoteGenerator\Repository\PdoOrcamentoRepository;
 
 /**
  * Teste de INTEGRAÇÃO: diferente dos unitários, usa um banco de verdade.
@@ -23,15 +24,16 @@ use Thain\MyQuoteGeneretor\Repository\PdoOrcamentoRepository;
  */
 final class PdoOrcamentoRepositoryTest extends TestCase
 {
+    private PDO $pdo;  // guardado para consultar as tabelas direto nos testes
     private PdoOrcamentoRepository $repositorio;
 
     /** setUp() roda ANTES de cada teste. */
     protected function setUp(): void
     {
-        $pdo = Conexao::sqlite(':memory:');
-        Conexao::criarEstrutura($pdo);
+        $this->pdo = Conexao::sqlite(':memory:');
+        Conexao::criarEstrutura($this->pdo);
 
-        $this->repositorio = new PdoOrcamentoRepository($pdo);
+        $this->repositorio = new PdoOrcamentoRepository($this->pdo);
     }
 
     private function novoOrcamento(string $emitidoEm = '2026-12-01 10:00:00'): Orcamento
@@ -126,7 +128,7 @@ final class PdoOrcamentoRepositoryTest extends TestCase
         $this->repositorio->salvar($this->novoOrcamento('2026-01-10'));
         $this->repositorio->salvar($this->novoOrcamento('2026-02-10'));
 
-        $numeros = array_map(fn (Orcamento $o) => $o->numero(), $this->repositorio->listar());
+        $numeros = array_map(fn(Orcamento $o) => $o->numero(), $this->repositorio->listar());
 
         $this->assertSame(['ORC-2026-0002', 'ORC-2026-0001'], $numeros);
     }
@@ -141,5 +143,23 @@ final class PdoOrcamentoRepositoryTest extends TestCase
         $this->repositorio->salvar($orcamento);
 
         $this->assertSame($nomeMalicioso, $this->repositorio->buscarPorId($orcamento->id())->cliente()->nome);
+    }
+
+    #[Test]
+    public function excluir_remove_o_orcamento(): void
+    {
+        // Arrange: grava um orçamento no banco (em memória)
+        $orcamento = $this->novoOrcamento();
+        $this->repositorio->salvar($orcamento);
+        $id = $orcamento->id();
+
+        // Act: executa o que está sendo testado
+        $this->repositorio->excluir($id);
+
+        // Assert: se foi excluído, buscar pelo id não encontra nada
+        $this->assertNull($this->repositorio->buscarPorId($id));
+
+        $total = $this->pdo->query('SELECT COUNT(*) FROM itens_orcamento')->fetchColumn();
+        $this->assertSame(0, (int)$total);
     }
 }

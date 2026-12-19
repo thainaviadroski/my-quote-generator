@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Thain\MyQuoteGeneretor\Domain;
+namespace Thain\MyQuoteGenerator\Domain;
 
 enum StatusOrcamento: string
 {

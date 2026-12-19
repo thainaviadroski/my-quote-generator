@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Thain\MyQuoteGeneretor\Domain;
+namespace Thain\MyQuoteGenerator\Domain;
 
 /**
  * Enum "backed" (com valor string): cada caso tem um valor que pode ser

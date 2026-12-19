@@ -2,9 +2,10 @@
 
 declare(strict_types=1);
 
-namespace Thain\MyQuoteGeneretor\Domain;
+namespace Thain\MyQuoteGenerator\Domain;
 
 use DateTimeImmutable;
+use InvalidArgumentException;
 use LogicException;
 use OutOfBoundsException;
 
@@ -34,6 +35,9 @@ final class Orcamento
         private readonly ?string           $observacoes = null,
     )
     {
+        if ($validadeEmDias < 1) {
+            throw new InvalidArgumentException('A validade deve ser de pelo menos 1 dia.');
+        }
     }
 
     /**
@@ -107,7 +111,10 @@ final class Orcamento
 
     public function validoAte(): DateTimeImmutable
     {
-        return $this->emitidoEm->modify("+{$this->validadeEmDias} days");
+        // Vale até o FIM do último dia (23:59:59), não até a hora exata da emissão.
+        return $this->emitidoEm
+            ->modify("+{$this->validadeEmDias} days")
+            ->setTime(23, 59, 59);
     }
 
     // ---------- Getters ----------

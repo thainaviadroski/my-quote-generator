@@ -5,15 +5,15 @@ declare(strict_types=1);
 // Rode antes: php bin/criar-banco.php
 // Depois:     php exemplos/etapa4.php   (rode mais de uma vez e veja a numeração)
 
-require __DIR__ . '/../vendor/autoload.php';
+require __DIR__ . '/../config/bootstrap.php';
 
-use Thain\MyQuoteGeneretor\Domain\Cliente;
-use Thain\MyQuoteGeneretor\Domain\Dinheiro;
-use Thain\MyQuoteGeneretor\Domain\FormaPagamento;
-use Thain\MyQuoteGeneretor\Domain\ItemServico;
-use Thain\MyQuoteGeneretor\Domain\Orcamento;
-use Thain\MyQuoteGeneretor\Infra\Database\Conexao;
-use Thain\MyQuoteGeneretor\Repository\PdoOrcamentoRepository;
+use Thain\MyQuoteGenerator\Domain\Cliente;
+use Thain\MyQuoteGenerator\Domain\Dinheiro;
+use Thain\MyQuoteGenerator\Domain\FormaPagamento;
+use Thain\MyQuoteGenerator\Domain\ItemServico;
+use Thain\MyQuoteGenerator\Domain\Orcamento;
+use Thain\MyQuoteGenerator\Infra\Database\Conexao;
+use Thain\MyQuoteGenerator\Repository\PdoOrcamentoRepository;
 
 $repositorio = new PdoOrcamentoRepository(Conexao::sqlite(__DIR__ . '/../var/orcamentos.sqlite'));
 

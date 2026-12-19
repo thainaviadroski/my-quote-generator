@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-// Carrega o autoload do Composer: a partir daqui, qualquer classe do
-// namespace Thain\MyQuoteGeneretor\ é encontrada automaticamente em src/.
-require __DIR__ . '/../vendor/autoload.php';
+// Carrega o bootstrap (autoload do Composer + fuso horário): a partir daqui, qualquer classe do
+// namespace Thain\MyQuoteGenerator\ é encontrada automaticamente em src/.
+require __DIR__ . '/../config/bootstrap.php';
 
-use Thain\MyQuoteGeneretor\Domain\Cliente;
-use Thain\MyQuoteGeneretor\Domain\Dinheiro;
-use Thain\MyQuoteGeneretor\Domain\FormaPagamento;
-use Thain\MyQuoteGeneretor\Domain\ItemServico;
-use Thain\MyQuoteGeneretor\Domain\Orcamento;
+use Thain\MyQuoteGenerator\Domain\Cliente;
+use Thain\MyQuoteGenerator\Domain\Dinheiro;
+use Thain\MyQuoteGenerator\Domain\FormaPagamento;
+use Thain\MyQuoteGenerator\Domain\ItemServico;
+use Thain\MyQuoteGenerator\Domain\Orcamento;
 
 // "Named arguments" (PHP 8.0+): deixam claro o que cada valor significa.
 $cliente = new Cliente(

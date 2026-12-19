@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Thain\MyQuoteGeneretor\Infra\Database;
+namespace Thain\MyQuoteGenerator\Infra\Database;
 
 use PDO;
 use RuntimeException;

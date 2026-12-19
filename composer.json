@@ -1,14 +1,15 @@
 {
-    "name": "thain/my-quote-generetor",
+    "name": "thain/my-quote-generator",
     "description": "Meu gerador de orçamentos",
+    "license": "proprietary",
     "autoload": {
         "psr-4": {
-            "Thain\\MyQuoteGeneretor\\": "src/"
+            "Thain\\MyQuoteGenerator\\": "src/"
         }
     },
     "autoload-dev": {
         "psr-4": {
-            "Thain\\MyQuoteGeneretor\\Tests\\": "tests/"
+            "Thain\\MyQuoteGenerator\\Tests\\": "tests/"
         }
     },
     "authors": [
