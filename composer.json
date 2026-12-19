@@ -1,0 +1,18 @@
+{
+    "name": "thain/my-quote-generetor",
+    "description": "Meu gerador de orçamentos",
+    "autoload": {
+        "psr-4": {
+            "Thain\\MyQuoteGeneretor\\": "src/"
+        }
+    },
+    "authors": [
+        {
+            "name": "Thainã Viadroski",
+            "email": "14934264+thainaviadroski@users.noreply.github.com"
+        }
+    ],
+    "require-dev": {
+        "phpunit/phpunit": "^13.5"
+    }
+}
