@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace Thain\MyQuoteGenerator\Http;
 
+use DateTimeImmutable;
 use InvalidArgumentException;
+use LogicException;
 use Thain\MyQuoteGenerator\Domain\Cliente;
 use Thain\MyQuoteGenerator\Domain\Dinheiro;
-use Thain\MyQuoteGenerator\Domain\FormaPagamento;
 use Thain\MyQuoteGenerator\Domain\ItemServico;
 use Thain\MyQuoteGenerator\Domain\Orcamento;
 
@@ -36,10 +37,35 @@ final class OrcamentoFormulario
     {
         return new self([
             'cliente' => ['nome' => '', 'email' => '', 'telefone' => '', 'documento' => ''],
-            'forma_pagamento' => FormaPagamento::Pix->value,
             'validade_em_dias' => '15',
             'observacoes' => '',
             'itens' => [['descricao' => '', 'quantidade' => '1', 'valor_unitario' => '']],
+        ]);
+    }
+
+    /**
+     * Preenche o formulário com um orçamento existente (tela de EDIÇÃO).
+     * O caminho inverso de criarOrcamento(): objetos -> textos do formulário.
+     */
+    public static function deOrcamento(Orcamento $orcamento): self
+    {
+        $cliente = $orcamento->cliente();
+
+        return new self([
+            'cliente' => [
+                'nome' => $cliente->nome,
+                'email' => $cliente->email ?? '',      // ?? : null vira ''
+                'telefone' => $cliente->telefone ?? '',
+                'documento' => $cliente->documento ?? '',
+            ],
+            'validade_em_dias' => (string) $orcamento->validadeEmDias(),
+            'observacoes' => $orcamento->observacoes() ?? '',
+            'itens' => array_map(fn (ItemServico $item) => [
+                'descricao' => $item->descricao,
+                'quantidade' => (string) $item->quantidade,   // 8.0 -> "8", 1.5 -> "1.5"
+                // input type=number espera ponto decimal e sem milhar: "1234.56"
+                'valor_unitario' => number_format($item->valorUnitario->centavos / 100, 2, '.', ''),
+            ], $orcamento->itens()),
         ]);
     }
 
@@ -70,10 +96,10 @@ final class OrcamentoFormulario
             'cliente' => [
                 'nome' => self::texto($cliente, 'nome'),
                 'email' => self::texto($cliente, 'email'),
-                'telefone' => self::texto($cliente, 'telefone'),
-                'documento' => self::texto($cliente, 'documento'),
+                // Mesma máscara do navegador, aplicada de novo aqui (ver Mascara).
+                'telefone' => Mascara::telefone(self::texto($cliente, 'telefone')),
+                'documento' => Mascara::documento(self::texto($cliente, 'documento')),
             ],
-            'forma_pagamento' => self::texto($post, 'forma_pagamento'),
             'validade_em_dias' => self::texto($post, 'validade_em_dias'),
             'observacoes' => self::texto($post, 'observacoes'),
             'itens' => $itens,
@@ -96,8 +122,13 @@ final class OrcamentoFormulario
      * Tenta montar o Orcamento. Devolve null se houver erros (veja erros()).
      * Coleta TODOS os erros de uma vez, em vez de parar no primeiro:
      * o usuário corrige tudo numa tentativa só.
+     *
+     * Na EDIÇÃO, passe o $original: o resultado é um objeto novo com os dados
+     * do formulário, mas que "herda" do original o que o usuário não edita
+     * (id, número, status e data de emissão). Ao salvá-lo, o repositório vê
+     * que já tem id e faz UPDATE no mesmo registro, em vez de INSERT.
      */
-    public function criarOrcamento(): ?Orcamento
+    public function criarOrcamento(?Orcamento $original = null): ?Orcamento
     {
         $this->erros = [];
         $d = $this->dados;
@@ -112,11 +143,6 @@ final class OrcamentoFormulario
             );
         } catch (InvalidArgumentException $erro) {
             $this->erros[] = $erro->getMessage();
-        }
-
-        $forma = FormaPagamento::tryFrom($d['forma_pagamento']);
-        if ($forma === null) {
-            $this->erros[] = 'Selecione uma forma de pagamento válida.';
         }
 
         $validade = filter_var($d['validade_em_dias'], FILTER_VALIDATE_INT, [
@@ -154,13 +180,24 @@ final class OrcamentoFormulario
 
         $orcamento = new Orcamento(
             cliente: $cliente,
-            formaPagamento: $forma,
+            // "?->" (nullsafe): se $original for null, a expressão inteira dá null,
+            // e o "??" cai na data de agora (orçamento novo).
+            emitidoEm: $original?->emitidoEm() ?? new DateTimeImmutable(),
             validadeEmDias: $validade,
             observacoes: self::ouNull($d['observacoes']),
         );
 
         foreach ($itens as $item) {
             $orcamento->adicionarItem($item);
+        }
+
+        if ($original !== null) {
+            if ($original->id() === null) {
+                throw new LogicException('Só é possível editar um orçamento já salvo.');
+            }
+
+            $orcamento->definirIdentificacao($original->id(), (string) $original->numero());
+            $orcamento->alterarStatus($original->status());
         }
 
         return $orcamento;

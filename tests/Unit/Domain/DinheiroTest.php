@@ -105,4 +105,28 @@ final class DinheiroTest extends TestCase
     {
         $this->assertSame($esperado, Dinheiro::deCentavos($centavos)->formatar());
     }
+
+    #[Test]
+    public function dividir_em_parcelas_nao_perde_centavos(): void
+    {
+        $parcelas = Dinheiro::deReais(100)->dividirEm(3);
+
+        $this->assertSame([3334, 3333, 3333], array_map(fn (Dinheiro $p) => $p->centavos, $parcelas));
+    }
+
+    #[Test]
+    public function divisao_exata_gera_parcelas_iguais(): void
+    {
+        $parcelas = Dinheiro::deReais(90)->dividirEm(3);
+
+        $this->assertSame([3000, 3000, 3000], array_map(fn (Dinheiro $p) => $p->centavos, $parcelas));
+    }
+
+    #[Test]
+    public function dividir_em_zero_partes_lanca_excecao(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+
+        Dinheiro::deReais(10)->dividirEm(0);
+    }
 }

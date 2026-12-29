@@ -7,6 +7,7 @@ declare(strict_types=1);
 require __DIR__ . '/../config/bootstrap.php';
 
 use Thain\MyQuoteGenerator\Domain\Cliente;
+use Thain\MyQuoteGenerator\Domain\CondicaoPagamento;
 use Thain\MyQuoteGenerator\Domain\Dinheiro;
 use Thain\MyQuoteGenerator\Domain\FormaPagamento;
 use Thain\MyQuoteGenerator\Domain\ItemServico;
@@ -18,7 +19,7 @@ $cliente = new Cliente(
     email: 'maria@exemplo.com',
 );
 
-$orcamento = new Orcamento($cliente, FormaPagamento::CartaoCredito);
+$orcamento = new Orcamento($cliente);
 $orcamento->adicionarItem(new ItemServico('Desenvolvimento de landing page', 8, Dinheiro::deReais(120)));
 $orcamento->adicionarItem(new ItemServico('Configuração de domínio e hospedagem', 1.5, Dinheiro::deReais(80)));
 
@@ -36,13 +37,18 @@ foreach ($orcamento->itens() as $item) {
 
 echo "\nSubtotal: {$orcamento->subtotal()->formatar()}\n\n";
 
-// Simula o total em cada forma de pagamento. ::cases() lista todos os casos do enum.
-foreach (FormaPagamento::cases() as $forma) {
-    $orcamento->alterarFormaPagamento($forma);
-    printf("%-20s desconto %4.1f%%  -%11s  total %12s\n",
-        $forma->rotulo(),
-        $forma->percentualDesconto(),
-        $orcamento->desconto()->formatar(),
-        $orcamento->total()->formatar(),
+// Simula o total em cada condição de pagamento (PIX, boleto, débito, crédito 1x a 12x).
+// O orçamento mostra TODAS; a escolha só acontece na aprovação.
+foreach (CondicaoPagamento::todas() as $condicao) {
+    printf("%-28s desconto %4.1f%%  taxa %4.1f%%  total %12s\n",
+        $condicao->rotulo(),
+        $condicao->percentualDesconto(),
+        $condicao->percentualTaxa(),
+        $orcamento->totalPara($condicao)->formatar(),
     );
 }
+
+// O cliente aprovou e escolheu pagar no cartão em 3x:
+$orcamento->aprovar(new CondicaoPagamento(FormaPagamento::CartaoCredito, 3));
+echo "\nAprovado: {$orcamento->condicaoPagamento()->rotulo()} - total {$orcamento->total()->formatar()}\n";
+echo 'Parcelas: ' . descrever_parcelas($orcamento->parcelasPara($orcamento->condicaoPagamento())) . "\n";

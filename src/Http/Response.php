@@ -35,6 +35,27 @@ final readonly class Response
         return new self('', 303, ['Location' => $url]);
     }
 
+    /**
+     * Resposta com um PDF.
+     *
+     * Content-Disposition diz ao navegador o que fazer com o arquivo:
+     *   inline     -> abre no visualizador de PDF do próprio navegador
+     *   attachment -> força o download, já com o nome sugerido
+     */
+    public static function pdf(string $conteudo, string $nomeArquivo, bool $baixar = false): self
+    {
+        // Só letras, números, "-", "_" e "." no nome: evita quebrar o cabeçalho
+        // HTTP com aspas ou quebras de linha (header injection).
+        $nomeSeguro = preg_replace('/[^A-Za-z0-9._-]/', '_', $nomeArquivo);
+        $disposicao = $baixar ? 'attachment' : 'inline';
+
+        return new self($conteudo, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => "{$disposicao}; filename=\"{$nomeSeguro}\"",
+            'Content-Length' => (string) strlen($conteudo),   // strlen conta BYTES, como o HTTP quer
+        ]);
+    }
+
     public function enviar(): void
     {
         http_response_code($this->status);

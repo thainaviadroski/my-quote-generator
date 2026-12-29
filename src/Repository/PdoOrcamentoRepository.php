@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use PDO;
 use Throwable;
 use Thain\MyQuoteGenerator\Domain\Cliente;
+use Thain\MyQuoteGenerator\Domain\CondicaoPagamento;
 use Thain\MyQuoteGenerator\Domain\Dinheiro;
 use Thain\MyQuoteGenerator\Domain\FormaPagamento;
 use Thain\MyQuoteGenerator\Domain\ItemServico;
@@ -65,11 +66,33 @@ final class PdoOrcamentoRepository implements OrcamentoRepository
         return $linha === false ? null : $this->montarOrcamento($linha);
     }
 
-    public function listar(): array
+    public function listar(?string $busca = null, ?StatusOrcamento $status = null): array
     {
-        $linhas = $this->pdo
-            ->query('SELECT * FROM orcamentos ORDER BY ano DESC, sequencial DESC')
-            ->fetchAll();
+        // SQL dinâmico, mas SEGURO: montamos só a ESTRUTURA (condições fixas,
+        // escritas por nós) e os VALORES continuam indo como parâmetros.
+        $condicoes = [];
+        $parametros = [];
+
+        if ($busca !== null && trim($busca) !== '') {
+            // No LIKE, "%" e "_" são curingas. Se o usuário digitar "50%",
+            // queremos o texto literal "50%": escapamos com "\" (ver ESCAPE abaixo).
+            $termo = addcslashes(trim($busca), '%_\\');
+            $condicoes[] = "(cliente_nome LIKE :busca ESCAPE '\\' OR numero LIKE :busca ESCAPE '\\')";
+            $parametros['busca'] = "%{$termo}%";
+        }
+
+        if ($status !== null) {
+            $condicoes[] = 'status = :status';
+            $parametros['status'] = $status->value;
+        }
+
+        $where = $condicoes === [] ? '' : 'WHERE ' . implode(' AND ', $condicoes);
+
+        $stmt = $this->pdo->prepare(
+            "SELECT * FROM orcamentos {$where} ORDER BY ano DESC, sequencial DESC"
+        );
+        $stmt->execute($parametros);
+        $linhas = $stmt->fetchAll();
 
         // array_map aplica a função em cada linha e devolve um novo array.
         // "fn" é uma arrow function (PHP 7.4+): função curta de uma expressão.
@@ -91,11 +114,11 @@ final class PdoOrcamentoRepository implements OrcamentoRepository
             'INSERT INTO orcamentos (
                 ano, sequencial, numero,
                 cliente_nome, cliente_email, cliente_telefone, cliente_documento,
-                forma_pagamento, status, emitido_em, validade_em_dias, observacoes
+                forma_pagamento, parcelas, status, emitido_em, validade_em_dias, observacoes
             ) VALUES (
                 :ano, :sequencial, :numero,
                 :cliente_nome, :cliente_email, :cliente_telefone, :cliente_documento,
-                :forma_pagamento, :status, :emitido_em, :validade_em_dias, :observacoes
+                :forma_pagamento, :parcelas, :status, :emitido_em, :validade_em_dias, :observacoes
             )'
         );
 
@@ -118,6 +141,7 @@ final class PdoOrcamentoRepository implements OrcamentoRepository
                 cliente_telefone = :cliente_telefone,
                 cliente_documento = :cliente_documento,
                 forma_pagamento = :forma_pagamento,
+                parcelas = :parcelas,
                 status = :status,
                 emitido_em = :emitido_em,
                 validade_em_dias = :validade_em_dias,
@@ -132,13 +156,16 @@ final class PdoOrcamentoRepository implements OrcamentoRepository
     private function dadosDoCabecalho(Orcamento $orcamento): array
     {
         $cliente = $orcamento->cliente();
+        $condicao = $orcamento->condicaoPagamento();
 
         return [
             'cliente_nome' => $cliente->nome,
             'cliente_email' => $cliente->email,
             'cliente_telefone' => $cliente->telefone,
             'cliente_documento' => $cliente->documento,
-            'forma_pagamento' => $orcamento->formaPagamento()->value, // enum -> 'pix'
+            // "?->": se ainda não há condição (não aprovado), grava NULL.
+            'forma_pagamento' => $condicao?->forma->value,   // enum -> 'pix'
+            'parcelas' => $condicao?->parcelas,
             'status' => $orcamento->status()->value,
             'emitido_em' => $orcamento->emitidoEm()->format(self::FORMATO_DATA),
             'validade_em_dias' => $orcamento->validadeEmDias(),
@@ -198,13 +225,22 @@ final class PdoOrcamentoRepository implements OrcamentoRepository
                 telefone: $linha['cliente_telefone'],
                 documento: $linha['cliente_documento'],
             ),
-            formaPagamento: FormaPagamento::from($linha['forma_pagamento']),  // 'pix' -> enum
             emitidoEm: new DateTimeImmutable($linha['emitido_em']),
             validadeEmDias: (int) $linha['validade_em_dias'],
             observacoes: $linha['observacoes'],
         );
 
-        $orcamento->alterarStatus(StatusOrcamento::from($linha['status']));
+        $status = StatusOrcamento::from($linha['status']);
+
+        if ($status === StatusOrcamento::Aprovado) {
+            $orcamento->aprovar(new CondicaoPagamento(
+                FormaPagamento::from($linha['forma_pagamento']),  // 'pix' -> enum
+                (int) $linha['parcelas'],
+            ));
+        } else {
+            $orcamento->alterarStatus($status);
+        }
+
         $orcamento->definirIdentificacao((int) $linha['id'], $linha['numero']);
 
         foreach ($this->buscarItens((int) $linha['id']) as $item) {

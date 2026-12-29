@@ -2,3 +2,4 @@
 /.idea/
 .phpunit.cache/
 /var/
+/docs

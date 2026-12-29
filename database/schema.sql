@@ -14,7 +14,9 @@ CREATE TABLE IF NOT EXISTS orcamentos (
     cliente_telefone  TEXT,
     cliente_documento TEXT,
 
-    forma_pagamento   TEXT    NOT NULL,                 -- valor do enum FormaPagamento
+    -- Escolhidos só na APROVAÇÃO: ficam NULL enquanto o orçamento está em aberto.
+    forma_pagamento   TEXT,                             -- valor do enum FormaPagamento
+    parcelas          INTEGER,                          -- 1 = à vista
     status            TEXT    NOT NULL,                 -- valor do enum StatusOrcamento
     emitido_em        TEXT    NOT NULL,                 -- 'Y-m-d H:i:s'
     validade_em_dias  INTEGER NOT NULL,

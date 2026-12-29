@@ -67,6 +67,31 @@ final readonly class Dinheiro
         return $this->multiplicar($percentual / 100);
     }
 
+    /**
+     * Divide em parcelas SEM perder centavos.
+     * R$ 100,00 em 3x NÃO é 3 x R$ 33,33 (somaria R$ 99,99).
+     * O resto da divisão vai, 1 centavo de cada vez, para as primeiras parcelas:
+     *     R$ 100,00 em 3x => [R$ 33,34, R$ 33,33, R$ 33,33]
+     *
+     * @return list<self>
+     */
+    public function dividirEm(int $partes): array
+    {
+        if ($partes < 1) {
+            throw new InvalidArgumentException('O número de partes deve ser pelo menos 1.');
+        }
+
+        $base = intdiv($this->centavos, $partes);   // divisão inteira: 10000 / 3 = 3333
+        $resto = $this->centavos % $partes;         // o que sobrou:    10000 % 3 = 1
+
+        $parcelas = [];
+        for ($i = 0; $i < $partes; $i++) {
+            $parcelas[] = new self($base + ($i < $resto ? 1 : 0));
+        }
+
+        return $parcelas;
+    }
+
     public function formatar(): string
     {
         return 'R$ ' . number_format($this->centavos / 100, 2, ',', '.');

@@ -6,7 +6,12 @@ namespace Thain\MyQuoteGenerator\Tests\Unit\Http;
 
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
-use Thain\MyQuoteGenerator\Domain\FormaPagamento;
+use DateTimeImmutable;
+use Thain\MyQuoteGenerator\Domain\Cliente;
+use Thain\MyQuoteGenerator\Domain\Dinheiro;
+use Thain\MyQuoteGenerator\Domain\ItemServico;
+use Thain\MyQuoteGenerator\Domain\Orcamento;
+use Thain\MyQuoteGenerator\Domain\StatusOrcamento;
 use Thain\MyQuoteGenerator\Http\OrcamentoFormulario;
 
 final class OrcamentoFormularioTest extends TestCase
@@ -16,7 +21,6 @@ final class OrcamentoFormularioTest extends TestCase
     {
         return array_replace_recursive([
             'cliente' => ['nome' => 'Maria Souza', 'email' => '', 'telefone' => '', 'documento' => ''],
-            'forma_pagamento' => 'pix',
             'validade_em_dias' => '15',
             'observacoes' => '',
             'itens' => [
@@ -31,7 +35,7 @@ final class OrcamentoFormularioTest extends TestCase
         $orcamento = OrcamentoFormulario::deRequisicao($this->post())->criarOrcamento();
 
         $this->assertNotNull($orcamento);
-        $this->assertSame(FormaPagamento::Pix, $orcamento->formaPagamento());
+        $this->assertNull($orcamento->condicaoPagamento());   // escolhida só na aprovação
         $this->assertSame(96000, $orcamento->subtotal()->centavos);
     }
 
@@ -71,15 +75,14 @@ final class OrcamentoFormularioTest extends TestCase
     {
         $post = $this->post([
             'cliente' => ['nome' => '  ', 'email' => 'invalido'],
-            'forma_pagamento' => 'cheque',
             'validade_em_dias' => '0',
             'itens' => [['descricao' => 'X', 'quantidade' => 'abc', 'valor_unitario' => '10']],
         ]);
         $form = OrcamentoFormulario::deRequisicao($post);
 
         $this->assertNull($form->criarOrcamento());
-        // nome (o Cliente para no 1º erro), forma, validade, item = 4 mensagens
-        $this->assertCount(4, $form->erros());
+        // nome (o Cliente para no 1º erro), validade, item = 3 mensagens
+        $this->assertCount(3, $form->erros());
     }
 
     #[Test]
@@ -111,5 +114,69 @@ final class OrcamentoFormularioTest extends TestCase
 
         $this->assertNull($form->criarOrcamento());
         $this->assertContains('O nome do cliente é obrigatório.', $form->erros());
+    }
+
+    private function orcamentoSalvo(): Orcamento
+    {
+        $orcamento = new Orcamento(
+            new Cliente('Maria Souza', 'maria@exemplo.com'),
+            new DateTimeImmutable('2026-12-01 10:00:00'),
+            validadeEmDias: 30,
+        );
+        $orcamento->adicionarItem(new ItemServico('Consultoria', 1.5, Dinheiro::deReais(1234.56)));
+        $orcamento->definirIdentificacao(5, 'ORC-2026-0005');
+        $orcamento->alterarStatus(StatusOrcamento::Enviado);
+
+        return $orcamento;
+    }
+
+    #[Test]
+    public function preenche_o_formulario_a_partir_de_um_orcamento(): void
+    {
+        $dados = OrcamentoFormulario::deOrcamento($this->orcamentoSalvo())->dados();
+
+        $this->assertSame('Maria Souza', $dados['cliente']['nome']);
+        $this->assertSame('', $dados['cliente']['telefone']);    // null vira ''
+        $this->assertSame('30', $dados['validade_em_dias']);
+        $this->assertSame('1.5', $dados['itens'][0]['quantidade']);
+        $this->assertSame('1234.56', $dados['itens'][0]['valor_unitario']);
+    }
+
+    #[Test]
+    public function ida_e_volta_pelo_formulario_nao_perde_nada(): void
+    {
+        $original = $this->orcamentoSalvo();
+
+        // objeto -> formulário -> objeto: os valores precisam bater
+        $editado = OrcamentoFormulario::deOrcamento($original)->criarOrcamento($original);
+
+        $this->assertSame($original->total()->centavos, $editado->total()->centavos);
+        $this->assertSame($original->validadeEmDias(), $editado->validadeEmDias());
+    }
+
+    #[Test]
+    public function edicao_mantem_identificacao_status_e_data_do_original(): void
+    {
+        $original = $this->orcamentoSalvo();
+        $post = $this->post(['cliente' => ['nome' => 'Maria S. Oliveira']]);
+
+        $editado = OrcamentoFormulario::deRequisicao($post)->criarOrcamento($original);
+
+        $this->assertSame('Maria S. Oliveira', $editado->cliente()->nome);  // mudou
+        $this->assertSame(5, $editado->id());                                // manteve
+        $this->assertSame('ORC-2026-0005', $editado->numero());
+        $this->assertSame(StatusOrcamento::Enviado, $editado->status());
+        $this->assertEquals($original->emitidoEm(), $editado->emitidoEm());
+    }
+
+    #[Test]
+    public function servidor_aplica_mascara_mesmo_sem_javascript(): void
+    {
+        $post = $this->post(['cliente' => ['documento' => '12345678901', 'telefone' => '11999998888']]);
+
+        $cliente = OrcamentoFormulario::deRequisicao($post)->criarOrcamento()->cliente();
+
+        $this->assertSame('123.456.789-01', $cliente->documento);
+        $this->assertSame('(11) 99999-8888', $cliente->telefone);
     }
 }

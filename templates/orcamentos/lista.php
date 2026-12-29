@@ -1,6 +1,8 @@
 <?php
 /**
  * @var list<\Thain\MyQuoteGenerator\Domain\Orcamento> $orcamentos
+ * @var string $busca
+ * @var ?StatusOrcamento $statusFiltro
  * @var DateTimeImmutable $hoje
  */
 
@@ -12,7 +14,40 @@ use Thain\MyQuoteGenerator\Domain\StatusOrcamento;
     <a href="/orcamentos/novo" class="btn btn-primary">+ Novo orçamento</a>
 </div>
 
-<?php if ($orcamentos === []): ?>
+<!--
+    Formulário de FILTRO com method="get": os campos vão para a URL
+    (/orcamentos?busca=maria&status=enviado). Assim o resultado pode ser
+    favoritado/compartilhado e o F5 funciona. GET não altera nada no
+    servidor, por isso não precisa de token CSRF.
+-->
+<form method="get" action="/orcamentos" class="row g-2 mb-3">
+    <div class="col-sm-6 col-md-5">
+        <input type="search" name="busca" value="<?= e($busca) ?>" class="form-control"
+               placeholder="Buscar por cliente ou número" aria-label="Buscar">
+    </div>
+    <div class="col-sm-4 col-md-3">
+        <select name="status" class="form-select" aria-label="Status">
+            <option value="">Todos os status</option>
+            <?php foreach (StatusOrcamento::cases() as $status): ?>
+                <option value="<?= e($status->value) ?>" <?= $status === $statusFiltro ? 'selected' : '' ?>>
+                    <?= e($status->rotulo()) ?>
+                </option>
+            <?php endforeach ?>
+        </select>
+    </div>
+    <div class="col-auto">
+        <button type="submit" class="btn btn-outline-primary">Filtrar</button>
+        <?php if ($busca !== '' || $statusFiltro !== null): ?>
+            <a href="/orcamentos" class="btn btn-link">Limpar</a>
+        <?php endif ?>
+    </div>
+</form>
+
+<?php if ($orcamentos === [] && ($busca !== '' || $statusFiltro !== null)): ?>
+    <div class="card card-body text-center text-secondary py-5">
+        Nenhum orçamento encontrado com esses filtros.
+    </div>
+<?php elseif ($orcamentos === []): ?>
     <div class="card card-body text-center text-secondary py-5">
         <p class="mb-3">Nenhum orçamento cadastrado ainda.</p>
         <div><a href="/orcamentos/novo" class="btn btn-outline-primary">Criar o primeiro</a></div>
@@ -36,8 +71,7 @@ use Thain\MyQuoteGenerator\Domain\StatusOrcamento;
                 <?php foreach ($orcamentos as $orcamento): ?>
                     <?php
                     // Só faz sentido avisar "expirado" enquanto o orçamento está em aberto.
-                    $emAberto = in_array($orcamento->status(), [StatusOrcamento::Rascunho, StatusOrcamento::Enviado], true);
-                    $expirado = $emAberto && $orcamento->estaExpirado($hoje);
+                    $expirado = $orcamento->status()->estaEmAberto() && $orcamento->estaExpirado($hoje);
                     ?>
                     <tr>
                         <td>
@@ -51,7 +85,13 @@ use Thain\MyQuoteGenerator\Domain\StatusOrcamento;
                             <?= $orcamento->validoAte()->format('d/m/Y') ?>
                             <?php if ($expirado): ?><span class="badge text-bg-danger">expirado</span><?php endif ?>
                         </td>
-                        <td><?= e($orcamento->formaPagamento()->rotulo()) ?></td>
+                        <td>
+                            <?php if ($orcamento->condicaoPagamento() !== null): ?>
+                                <?= e($orcamento->condicaoPagamento()->rotulo()) ?>
+                            <?php else: ?>
+                                <span class="text-secondary">na aprovação</span>
+                            <?php endif ?>
+                        </td>
                         <td class="text-end text-nowrap"><?= $orcamento->total()->formatar() ?></td>
                         <td>
                             <span class="badge text-bg-<?= cor_status($orcamento->status()) ?>">

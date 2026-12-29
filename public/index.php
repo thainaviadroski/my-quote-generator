@@ -20,6 +20,7 @@ use Thain\MyQuoteGenerator\Http\Router;
 use Thain\MyQuoteGenerator\Http\Sessao;
 use Thain\MyQuoteGenerator\Http\View;
 use Thain\MyQuoteGenerator\Infra\Database\Conexao;
+use Thain\MyQuoteGenerator\Pdf\DompdfGeradorPdf;
 use Thain\MyQuoteGenerator\Repository\PdoOrcamentoRepository;
 
 require __DIR__ . '/../config/bootstrap.php';
@@ -31,7 +32,12 @@ session_start(['cookie_httponly' => true, 'cookie_samesite' => 'Lax']);
 // ---------- Montagem das dependências ("composition root") ----------
 // É o único lugar que conhece as classes CONCRETAS e liga tudo.
 
-$pdo = Conexao::sqlite(__DIR__ . '/../var/orcamentos.sqlite');
+// O caminho do banco pode vir de uma VARIÁVEL DE AMBIENTE (útil na hospedagem
+// ou para testar com um banco descartável); se não existir, usa o padrão.
+//     MQG_BANCO=/tmp/teste.sqlite composer serve
+$caminhoBanco = getenv('MQG_BANCO') ?: __DIR__ . '/../var/orcamentos.sqlite';
+
+$pdo = Conexao::sqlite($caminhoBanco);
 Conexao::criarEstrutura($pdo);   // cria as tabelas na 1ª execução
 
 $sessao = new Sessao();
@@ -39,7 +45,12 @@ $view = new View(__DIR__ . '/../templates', [
     'sessao' => $sessao,
     'empresa' => require __DIR__ . '/../config/empresa.php',
 ]);
-$controller = new OrcamentoController(new PdoOrcamentoRepository($pdo), $view, $sessao);
+$controller = new OrcamentoController(
+    new PdoOrcamentoRepository($pdo),
+    $view,
+    $sessao,
+    new DompdfGeradorPdf(),
+);
 
 // ---------- Rotas ----------
 // $controller->listar(...) é a sintaxe "first-class callable" (PHP 8.1):
@@ -51,6 +62,11 @@ $router->get('/orcamentos', $controller->listar(...));
 $router->get('/orcamentos/novo', $controller->novo(...));
 $router->post('/orcamentos', $controller->criar(...));
 $router->get('/orcamentos/{id}', $controller->exibir(...));
+$router->get('/orcamentos/{id}/editar', $controller->editar(...));
+$router->post('/orcamentos/{id}', $controller->atualizar(...));
+$router->post('/orcamentos/{id}/duplicar', $controller->duplicar(...));
+$router->get('/orcamentos/{id}/pdf', $controller->pdf(...));
+$router->post('/orcamentos/{id}/aprovar', $controller->aprovar(...));
 $router->post('/orcamentos/{id}/status', $controller->alterarStatus(...));
 $router->post('/orcamentos/{id}/excluir', $controller->excluir(...));
 

@@ -1,16 +1,20 @@
 <?php
 /**
+ * O mesmo template serve para CRIAR e para EDITAR: o controller informa
+ * o título, para onde o formulário envia ($acao) e para onde "Cancelar" volta.
+ *
+ * @var string $titulo
+ * @var string $acao
+ * @var string $cancelar
  * @var \Thain\MyQuoteGenerator\Http\OrcamentoFormulario $form
  * @var \Thain\MyQuoteGenerator\Http\Sessao $sessao
  * @var \Thain\MyQuoteGenerator\Http\View $this
  */
 
-use Thain\MyQuoteGenerator\Domain\FormaPagamento;
-
 $d = $form->dados();
 $itens = $d['itens'] ?: [[]];   // sempre mostra pelo menos uma linha
 ?>
-<h1 class="h3 mb-4">Novo orçamento</h1>
+<h1 class="h3 mb-4"><?= e($titulo) ?></h1>
 
 <?php if ($form->erros() !== []): ?>
     <div class="alert alert-danger">
@@ -23,7 +27,7 @@ $itens = $d['itens'] ?: [[]];   // sempre mostra pelo menos uma linha
     </div>
 <?php endif ?>
 
-<form method="post" action="/orcamentos">
+<form method="post" action="<?= e($acao) ?>">
     <input type="hidden" name="_csrf" value="<?= e($sessao->csrfToken()) ?>">
 
     <div class="card shadow-sm mb-4">
@@ -36,8 +40,11 @@ $itens = $d['itens'] ?: [[]];   // sempre mostra pelo menos uma linha
             </div>
             <div class="col-md-6">
                 <label class="form-label" for="cliente-documento">CPF / CNPJ</label>
+                <!-- inputmode="numeric": no celular abre o teclado numérico -->
                 <input type="text" id="cliente-documento" name="cliente[documento]" class="form-control"
-                       value="<?= e($d['cliente']['documento']) ?>">
+                       value="<?= e($d['cliente']['documento']) ?>"
+                       data-mascara="documento" inputmode="numeric" maxlength="18"
+                       placeholder="000.000.000-00 ou 00.000.000/0000-00">
             </div>
             <div class="col-md-6">
                 <label class="form-label" for="cliente-email">E-mail</label>
@@ -47,7 +54,8 @@ $itens = $d['itens'] ?: [[]];   // sempre mostra pelo menos uma linha
             <div class="col-md-6">
                 <label class="form-label" for="cliente-telefone">Telefone</label>
                 <input type="tel" id="cliente-telefone" name="cliente[telefone]" class="form-control"
-                       value="<?= e($d['cliente']['telefone']) ?>">
+                       value="<?= e($d['cliente']['telefone']) ?>"
+                       data-mascara="telefone" maxlength="15" placeholder="(00) 00000-0000">
             </div>
         </div>
     </div>
@@ -79,16 +87,11 @@ $itens = $d['itens'] ?: [[]];   // sempre mostra pelo menos uma linha
     <div class="card shadow-sm mb-4">
         <div class="card-header fw-semibold">Condições</div>
         <div class="card-body row g-3">
-            <div class="col-md-6">
-                <label class="form-label" for="forma-pagamento">Forma de pagamento *</label>
-                <select id="forma-pagamento" name="forma_pagamento" class="form-select" required>
-                    <?php foreach (FormaPagamento::cases() as $forma): ?>
-                        <option value="<?= e($forma->value) ?>" <?= $forma->value === $d['forma_pagamento'] ? 'selected' : '' ?>>
-                            <?= e($forma->rotulo()) ?>
-                            <?= $forma->percentualDesconto() > 0 ? '(' . formatar_numero($forma->percentualDesconto()) . '% de desconto)' : '' ?>
-                        </option>
-                    <?php endforeach ?>
-                </select>
+            <div class="col-12">
+                <div class="alert alert-info small mb-0">
+                    O orçamento é enviado com <strong>todas as formas de pagamento</strong> e seus valores.
+                    A forma escolhida pelo cliente é registrada na <strong>aprovação</strong>.
+                </div>
             </div>
             <div class="col-md-6">
                 <label class="form-label" for="validade">Validade (dias) *</label>
@@ -104,7 +107,7 @@ $itens = $d['itens'] ?: [[]];   // sempre mostra pelo menos uma linha
 
     <div class="d-flex gap-2">
         <button type="submit" class="btn btn-primary">Salvar orçamento</button>
-        <a href="/orcamentos" class="btn btn-outline-secondary">Cancelar</a>
+        <a href="<?= e($cancelar) ?>" class="btn btn-outline-secondary">Cancelar</a>
     </div>
 </form>
 

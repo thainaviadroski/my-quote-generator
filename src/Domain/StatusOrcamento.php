@@ -20,4 +20,17 @@ enum StatusOrcamento: string
             self::Recusado => 'Recusado',
         };
     }
+
+    /**
+     * "Em aberto" = ainda aguardando decisão do cliente.
+     * Só orçamentos em aberto podem ser editados ou ficar "expirados":
+     * depois de aprovado/recusado, o documento está encerrado.
+     */
+    public function estaEmAberto(): bool
+    {
+        return match ($this) {
+            self::Rascunho, self::Enviado => true,
+            self::Aprovado, self::Recusado => false,
+        };
+    }
 }

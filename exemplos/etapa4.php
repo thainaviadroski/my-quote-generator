@@ -9,7 +9,6 @@ require __DIR__ . '/../config/bootstrap.php';
 
 use Thain\MyQuoteGenerator\Domain\Cliente;
 use Thain\MyQuoteGenerator\Domain\Dinheiro;
-use Thain\MyQuoteGenerator\Domain\FormaPagamento;
 use Thain\MyQuoteGenerator\Domain\ItemServico;
 use Thain\MyQuoteGenerator\Domain\Orcamento;
 use Thain\MyQuoteGenerator\Infra\Database\Conexao;
@@ -17,7 +16,7 @@ use Thain\MyQuoteGenerator\Repository\PdoOrcamentoRepository;
 
 $repositorio = new PdoOrcamentoRepository(Conexao::sqlite(__DIR__ . '/../var/orcamentos.sqlite'));
 
-$orcamento = new Orcamento(new Cliente('Maria Souza', 'maria@exemplo.com'), FormaPagamento::Pix);
+$orcamento = new Orcamento(new Cliente('Maria Souza', 'maria@exemplo.com'));
 $orcamento->adicionarItem(new ItemServico('Desenvolvimento de landing page', 8, Dinheiro::deReais(120)));
 
 $repositorio->salvar($orcamento);
